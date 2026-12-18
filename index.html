@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Posts</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <main class="container py-5">
+      <div
+        class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4"
+      >
+        <div>
+          <h1 class="h2 mb-1">Posts</h1>
+          <p class="text-secondary mb-0">Posts from the API</p>
+        </div>
+        <button id="refresh-posts" class="btn btn-primary" type="button">
+          Refresh
+        </button>
+      </div>
+
+      <div
+        id="posts-status"
+        class="alert alert-info"
+        role="status"
+        aria-live="polite"
+      >
+        Loading posts…
+      </div>
+      <div id="posts-list" class="row g-3" aria-live="polite"></div>
+    </main>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+      const postsStatus = document.querySelector("#posts-status");
+      const postsList = document.querySelector("#posts-list");
+      const refreshButton = document.querySelector("#refresh-posts");
+
+      function showStatus(message, type = "info") {
+        postsStatus.className = `alert alert-${type}`;
+        postsStatus.textContent = message;
+        postsStatus.hidden = false;
+      }
+
+      function addText(parent, tagName, className, value) {
+        const element = document.createElement(tagName);
+        if (className) element.className = className;
+        element.textContent = value;
+        parent.append(element);
+        return element;
+      }
+
+      function renderPosts(posts) {
+        postsList.replaceChildren();
+
+        if (!Array.isArray(posts)) {
+          throw new Error("The posts API response should be a list.");
+        }
+
+        if (posts.length === 0) {
+          showStatus("No posts found.", "secondary");
+          return;
+        }
+
+        postsStatus.hidden = true;
+
+        for (const post of posts) {
+          const column = document.createElement("div");
+          column.className = "col-12 col-md-6 col-lg-4";
+
+          const card = document.createElement("article");
+          card.className = "card h-100 shadow-sm";
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const title =
+            typeof post?.title === "string" && post.title.trim()
+              ? post.title
+              : "Untitled post";
+          addText(body, "h2", "card-title h5", title);
+
+          if (post?.id !== undefined && post.id !== null) {
+            addText(body, "p", "small text-secondary mb-2", `Post #${post.id}`);
+          }
+
+          const content =
+            post?.body ?? post?.content ?? post?.text ?? post?.description;
+          if (
+            content !== undefined &&
+            content !== null &&
+            String(content).length > 0
+          ) {
+            addText(body, "p", "card-text mb-0", String(content));
+          }
+
+          if (!post?.title && content === undefined) {
+            addText(
+              body,
+              "pre",
+              "card-text small mb-0 text-break",
+              JSON.stringify(post, null, 2),
+            );
+          }
+
+          card.append(body);
+          column.append(card);
+          postsList.append(column);
+        }
+      }
+
+      async function loadPosts() {
+        refreshButton.disabled = true;
+        postsList.replaceChildren();
+        showStatus("Loading posts…");
+
+        try {
+          const response = await fetch("/posts", {
+            headers: { Accept: "application/json" },
+          });
+          if (!response.ok) {
+            throw new Error(`Request failed (${response.status}).`);
+          }
+
+          const data = await response.json();
+          const posts = Array.isArray(data) ? data : data?.posts;
+          renderPosts(posts);
+        } catch (error) {
+          showStatus(
+            error instanceof Error ? error.message : "Unable to load posts.",
+            "danger",
+          );
+        } finally {
+          refreshButton.disabled = false;
+        }
+      }
+
+      refreshButton.addEventListener("click", loadPosts);
+      loadPosts();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+name: Nginx posts proxy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proxy-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Start Nginx
+        run: docker compose up --detach --wait
+
+      - name: Check page and /posts proxy
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8080/ -o /dev/null
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8080/posts \
+            | python3 -c 'import json, sys; posts = json.load(sys.stdin); assert isinstance(posts, list) and posts, "Expected a non-empty JSON posts array"'
+
+      - name: Stop Nginx
+        if: always()
+        run: docker compose down --volumes --remove-orphans

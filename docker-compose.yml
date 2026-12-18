@@ -1,0 +1,13 @@
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      NGINX_ENVSUBST_FILTER: "^(UPSTREAM_SCHEME|UPSTREAM_HOST)$"
+      UPSTREAM_SCHEME: https
+      UPSTREAM_HOST: jsonplaceholder.typicode.com
+
