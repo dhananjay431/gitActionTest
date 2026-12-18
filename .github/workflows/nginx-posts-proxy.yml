@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: push
+  contents: read
 
 jobs:
   proxy-check:
